@@ -74,5 +74,15 @@ Then run these commands
 
 ```powershell
 Remove-Item -Path "apache-groovy-binary", "apache-groovy-docs" -Recurse -Force
-git checkout groovy-wix/groovy-wix.wixproj groovy-wix/GroovyBinaries.wsx groovy-wix/GroovyDocs.wsx
+git checkout groovy-wix/groovy-wix.wixproj
+```
+
+## Localization
+
+Installer strings are stored in `groovy-wix/Localization/*.wxl`. Building the project compiles one MSI per culture listed in `groovy-wix.wixproj` (`<Cultures>`) and embeds language transforms (`.mst`) into a single multi-language MSI at `groovy-wix\bin\<Platform>\<Configuration>\groovy-<version>.msi`.
+
+Windows Installer automatically selects the transform matching the user's Windows UI language. To test a specific language manually, pass its decimal LCID via `TRANSFORMS`:
+
+```powershell
+msiexec /i groovy-x.y.z.msi TRANSFORMS=":1031"
 ```
