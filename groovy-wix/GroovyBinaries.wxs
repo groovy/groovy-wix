@@ -2,7 +2,7 @@
   <Fragment Id="GroovyBinaries">
     <Feature Id="GroovyBinaries" Title="Groovy Binaries" Description="Groovy binaries" Display="expand" ConfigurableDirectory="APPLICATION_FOLDER">
       <Files Include="$(var.binariesSourceFolder)\**" Directory="APPLICATION_FOLDER" />
-      <Component Id="GroovyConsoleSilent" Guid="370CC6E4-5644-4C0D-BB1D-028D4DA8FB51" Directory="APPLICATION_FOLDER">
+      <Component Id="GroovyConsoleSilent" Guid="D77F1F4E-DCDA-459A-A355-1F53279EB627" Directory="APPLICATION_FOLDER">
         <File Id="GroovyConsoleExe" KeyPath="yes" Source="$(var.GroovyConsoleLauncher.TargetPath)" />
       </Component>
       <Feature Id="GroovyEnvironmentVariables" Title="Set GROOVY_HOME and add to PATH" Description="Set GROOVY_HOME and add to PATH">
