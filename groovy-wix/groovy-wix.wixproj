@@ -1,4 +1,4 @@
-﻿<Project Sdk="WixToolset.Sdk/6.0.1">
+<Project Sdk="WixToolset.Sdk/6.0.1">
   <PropertyGroup>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
@@ -33,11 +33,13 @@
     <Compile Include="Package.wxs" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\GroovyConsoleLauncher\GroovyConsoleLauncher.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="WixToolset.UI.wixext" Version="6.0.1" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="groovy-licenses.rtf" />
     <Content Include="groovy.ico" />
-    <Content Include="groovyConsole.vbs" />
   </ItemGroup>
 </Project>
