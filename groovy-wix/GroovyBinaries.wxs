@@ -2,8 +2,8 @@
   <Fragment Id="GroovyBinaries">
     <Feature Id="GroovyBinaries" Title="Groovy Binaries" Description="Groovy binaries" Display="expand" ConfigurableDirectory="APPLICATION_FOLDER">
       <Files Include="$(var.binariesSourceFolder)\**" Directory="APPLICATION_FOLDER" />
-      <Component Id="GroovyConsoleSilent" Guid="370CC6E4-5644-4C0D-BB1D-028D4DA8FB51" Directory="APPLICATION_FOLDER">
-        <File Id="GroovyConsoleVbs" KeyPath="yes" Source="groovyConsole.vbs" />
+      <Component Id="GroovyConsoleSilent" Guid="D77F1F4E-DCDA-459A-A355-1F53279EB627" Directory="APPLICATION_FOLDER">
+        <File Id="GroovyConsoleExe" KeyPath="yes" Source="$(var.GroovyConsoleLauncher.TargetPath)" />
       </Component>
       <Feature Id="GroovyEnvironmentVariables" Title="Set GROOVY_HOME and add to PATH" Description="Set GROOVY_HOME and add to PATH">
         <Component Id="GroovyHomeComponent" Guid="7B8F9672-02DE-44F9-B6A8-E07095409EAE" Directory="TARGETDIR">
@@ -16,16 +16,16 @@
       <Feature Id="GroovyBinariesShortcuts" Title="Groovy Binaries Shortcuts" Description="Groovy binaries shortcuts">
         <Feature Id="GroovyBinariesStartMenuShortcuts" Title="Groovy Binaries Start Menu Shortcuts" Description="Groovy binaries start menu shortcuts">
           <Component Id="GroovyBinariesStartMenuShortcuts" Guid="59EE7DBE-2B45-43DE-A489-490C53576255" Directory="ApplicationProgramsFolder">
-            <Shortcut Id="GroovyConsoleStartMenuShortcut" Name="Groovy Console" Description="Groovy Console" Icon="GroovyIcon" Target="[APPLICATION_FOLDER]\groovyConsole.vbs" WorkingDirectory="APPLICATION_FOLDER" />
-            <Shortcut Id="GroovyShellStartMenuShortcut" Name="Groovy Shell" Description="Groovy Shell" Icon="GroovyIcon" Target="[SystemFolder]\cmd.exe" Arguments="/c groovysh" WorkingDirectory="APPLICATION_FOLDER" />
+            <Shortcut Id="GroovyConsoleStartMenuShortcut" Name="Groovy Console" Description="Groovy Console" Icon="GroovyIcon" Target="[APPLICATION_FOLDER]groovyConsole.exe" WorkingDirectory="APPLICATION_FOLDER" />
+            <Shortcut Id="GroovyShellStartMenuShortcut" Name="Groovy Shell" Description="Groovy Shell" Icon="GroovyIcon" Target="[SystemFolder]cmd.exe" Arguments="/c &quot;&quot;[APPLICATION_FOLDER]bin\groovysh.bat&quot;&quot;" WorkingDirectory="APPLICATION_FOLDER" />
             <RegistryValue Root="HKCU" Key="Software\[ProductName]" Name="BinariesStartMenuShortcutsInstalled" Type="integer" Value="1" KeyPath="yes" />
             <RemoveFolder Id="RemoveApplicationProgramsFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
           </Component>
         </Feature>
         <Feature Id="GroovyBinariesDesktopShortcuts" Title="Groovy Binaries Desktop Shortcuts" Description="Groovy binaries desktop shortcuts">
           <Component Id="GroovyBinariesDesktopShortcuts" Guid="61FCFE72-E20B-4751-A493-952B5788E01D" Directory="DesktopFolder">
-            <Shortcut Id="GroovyConsoleDesktopShortcut" Name="Groovy Console" Description="Groovy Console" Icon="GroovyIcon" Target="[APPLICATION_FOLDER]\groovyConsole.vbs" WorkingDirectory="APPLICATION_FOLDER" />
-            <Shortcut Id="GroovyShellDesktopShortcut" Name="Groovy Shell" Description="Groovy Shell" Icon="GroovyIcon" Target="[SystemFolder]\cmd.exe" Arguments="/c groovysh" WorkingDirectory="APPLICATION_FOLDER" />
+            <Shortcut Id="GroovyConsoleDesktopShortcut" Name="Groovy Console" Description="Groovy Console" Icon="GroovyIcon" Target="[APPLICATION_FOLDER]groovyConsole.exe" WorkingDirectory="APPLICATION_FOLDER" />
+            <Shortcut Id="GroovyShellDesktopShortcut" Name="Groovy Shell" Description="Groovy Shell" Icon="GroovyIcon" Target="[SystemFolder]cmd.exe" Arguments="/c &quot;&quot;[APPLICATION_FOLDER]bin\groovysh.bat&quot;&quot;" WorkingDirectory="APPLICATION_FOLDER" />
             <RegistryValue Root="HKCU" Key="Software\[ProductName]" Name="BinariesDesktopShortcutsInstalled" Type="integer" Value="1" KeyPath="yes" />
             <RemoveFolder Id="RemoveBinariesDesktopFolder" On="uninstall" />
           </Component>

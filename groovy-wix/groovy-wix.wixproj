@@ -1,4 +1,4 @@
-﻿<Project Sdk="WixToolset.Sdk/6.0.1">
+<Project Sdk="WixToolset.Sdk/6.0.1">
   <PropertyGroup>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
@@ -33,11 +33,46 @@
     <Compile Include="Package.wxs" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\GroovyConsoleLauncher\GroovyConsoleLauncher.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="WixToolset.UI.wixext" Version="6.0.1" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="groovy-licenses.rtf" />
     <Content Include="groovy.ico" />
-    <Content Include="groovyConsole.vbs" />
   </ItemGroup>
+  <UsingTask TaskName="PatchStartGroovyBat" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <FilePath ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+if (File.Exists(FilePath))
+{
+    string content = File.ReadAllText(FilePath);
+    string patched = Regex.Replace(
+        content,
+        @"if not exist ""%STARTER_CLASSPATH%"" \([\s\S]*?\r?\n\)",
+        m =>
+        {
+            string block = Regex.Replace(m.Value, @"(echo[^\r\n]*)%STARTER_CLASSPATH%", "$1!STARTER_CLASSPATH!");
+            return Regex.Replace(block, @"(echo[^\r\n]*)%GROOVY_HOME%", "$1!GROOVY_HOME!");
+        });
+
+    if (patched != content)
+    {
+        File.WriteAllText(FilePath, patched, new UTF8Encoding(false));
+        Log.LogMessage(MessageImportance.High, "Patched startGroovy.bat for parentheses-in-path compatibility: " + FilePath);
+    }
+}
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="PatchStartGroovyBat" BeforeTargets="BeforeBuild">
+    <PatchStartGroovyBat FilePath="$(MSBuildProjectDirectory)\..\apache-groovy-binary\bin\startGroovy.bat" />
+  </Target>
 </Project>
