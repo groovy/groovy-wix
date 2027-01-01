@@ -1,0 +1,146 @@
+name: Build Groovy MSIs
+
+on:
+  workflow_dispatch:
+    inputs:
+      groovy_version:
+        description: 'Specific Groovy version to build (leave blank to auto-check 4, 5.1, 6, 7)'
+        required: false
+        type: string
+      include_existing:
+        description: 'Build latest release per track even if already published on JFrog'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-msi-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check-releases:
+    name: Check for New Groovy Releases
+    runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.releases.outputs.versions }}
+      has_versions: ${{ steps.releases.outputs.has_versions }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Detect releases to build
+        id: releases
+        shell: pwsh
+        env:
+          MANUAL_VERSION: ${{ inputs.groovy_version }}
+          INCLUDE_EXISTING: ${{ inputs.include_existing }}
+        run: |
+          $scriptParams = @{ AsJson = $true }
+          if (-not [string]::IsNullOrWhiteSpace($env:MANUAL_VERSION)) {
+            $scriptParams.ManualVersion = $env:MANUAL_VERSION
+          }
+          elseif ($env:INCLUDE_EXISTING -eq 'true') {
+            $scriptParams.IncludeExisting = $true
+          }
+
+          $json = & ./scripts/Find-NewGroovyReleases.ps1 @scriptParams
+          $parsed = @($json | ConvertFrom-Json)
+          $hasVersions = if ($parsed.Count -gt 0) { 'true' } else { 'false' }
+
+          "versions=$json" >> $env:GITHUB_OUTPUT
+          "has_versions=$hasVersions" >> $env:GITHUB_OUTPUT
+
+          if ($parsed.Count -eq 0) {
+            "### Groovy Release Check`n`nNo new releases to build for tracks **4**, **5.1**, **6**, and **7** (all latest releases already have installers on JFrog)." >> $env:GITHUB_STEP_SUMMARY
+          }
+          else {
+            $lines = @(
+              '### Groovy Releases Queued for MSI Build',
+              '',
+              '| Track | Zip Version | Installer Version | WiX Version |',
+              '| --- | --- | --- | --- |'
+            )
+            foreach ($item in $parsed) {
+              $lines += "| $($item.track) | ``$($item.zip_version)`` | ``$($item.installer_version)`` | ``$($item.wix_version)`` |"
+            }
+            ($lines -join "`n") >> $env:GITHUB_STEP_SUMMARY
+          }
+
+  build:
+    name: Build MSI (${{ matrix.release.installer_version }})
+    needs: check-releases
+    if: needs.check-releases.outputs.has_versions == 'true'
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ${{ fromJson(needs.check-releases.outputs.versions) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build Groovy MSI
+        shell: pwsh
+        env:
+          ZIP_VERSION: ${{ matrix.release.zip_version }}
+          INSTALLER_VERSION: ${{ matrix.release.installer_version }}
+          WIX_VERSION: ${{ matrix.release.wix_version }}
+        run: |
+          $outDir = Join-Path $env:RUNNER_TEMP 'msi-out'
+          & ./scripts/Build-GroovyMsi.ps1 `
+            -ZipVersion $env:ZIP_VERSION `
+            -InstallerVersion $env:INSTALLER_VERSION `
+            -WixVersion $env:WIX_VERSION `
+            -OutDir $outDir
+
+      - name: Ensure Pester 5 is installed
+        shell: pwsh
+        run: |
+          if (-not (Get-Module -ListAvailable Pester | Where-Object { $_.Version -ge [version]'5.0.0' })) {
+            Install-Module -Name Pester -MinimumVersion 5.0.0 -Force -SkipPublisherCheck -Scope CurrentUser
+          }
+
+      - name: Inspect built MSI
+        shell: pwsh
+        env:
+          INSTALLER_VERSION: ${{ matrix.release.installer_version }}
+          WIX_VERSION: ${{ matrix.release.wix_version }}
+        run: |
+          Import-Module Pester -MinimumVersion 5.0.0
+          $msiPath = Join-Path $env:RUNNER_TEMP "msi-out\groovy-$($env:INSTALLER_VERSION).msi"
+          $container = New-PesterContainer -Path 'tests/Msi/MsiInspection.Tests.ps1' -Data @{
+            MsiPath         = $msiPath
+            ExpectedVersion = $env:WIX_VERSION
+          }
+          $config = New-PesterConfiguration
+          $config.Run.Container = $container
+          $config.Run.Exit = $true
+          $config.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $config
+
+      - name: Upload MSI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: groovy-${{ matrix.release.installer_version }}-msi
+          path: ${{ runner.temp }}/msi-out/*
+          retention-days: 30
+
+      - name: Write manual upload instructions
+        shell: pwsh
+        env:
+          INSTALLER_VERSION: ${{ matrix.release.installer_version }}
+        run: |
+          $msiName = "groovy-$($env:INSTALLER_VERSION).msi"
+          $folderName = "groovy-$($env:INSTALLER_VERSION)"
+          $sha = Get-Content -Path (Join-Path $env:RUNNER_TEMP "msi-out\$msiName.sha256") -Raw
+          @(
+            "### Built ``$msiName``",
+            '',
+            "- **Artifact**: ``$folderName-msi``",
+            "- **SHA-256**: ``$($sha.Trim())``",
+            "- **Manual JFrog Upload**: Upload ``$msiName`` to [groovy-windows-installer](https://groovy.jfrog.io/ui/repos/tree/General/dist-release-local/groovy-windows-installer) inside a new directory named ``$folderName``."
+          ) -join "`n" >> $env:GITHUB_STEP_SUMMARY

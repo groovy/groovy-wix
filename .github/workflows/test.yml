@@ -38,7 +38,8 @@ jobs:
           $config.Run.Path = @(
             'tests/Scripts/Localization.Tests.ps1',
             'tests/Scripts/PatchStartGroovyBat.Tests.ps1',
-            'tests/Scripts/EmbedLanguageTransforms.Tests.ps1'
+            'tests/Scripts/EmbedLanguageTransforms.Tests.ps1',
+            'tests/Scripts/FindNewGroovyReleases.Tests.ps1'
           )
           $config.Run.Exit = $true
           $config.Output.Verbosity = 'Detailed'
