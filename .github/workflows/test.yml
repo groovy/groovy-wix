@@ -1,0 +1,123 @@
+name: Tests
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-and-static-tests:
+    name: Unit & Static Tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Run GroovyConsoleLauncher unit tests
+        run: dotnet test tests/GroovyConsoleLauncher.Tests/GroovyConsoleLauncher.Tests.csproj --configuration Release --verbosity normal
+
+      - name: Ensure Pester 5 is installed
+        shell: pwsh
+        run: |
+          if (-not (Get-Module -ListAvailable Pester | Where-Object { $_.Version -ge [version]'5.0.0' })) {
+            Install-Module -Name Pester -MinimumVersion 5.0.0 -Force -SkipPublisherCheck -Scope CurrentUser
+          }
+
+      - name: Run localization and script tests
+        shell: pwsh
+        run: |
+          Import-Module Pester -MinimumVersion 5.0.0
+          $config = New-PesterConfiguration
+          $config.Run.Path = @(
+            'tests/Scripts/Localization.Tests.ps1',
+            'tests/Scripts/PatchStartGroovyBat.Tests.ps1',
+            'tests/Scripts/EmbedLanguageTransforms.Tests.ps1'
+          )
+          $config.Run.Exit = $true
+          $config.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $config
+
+  msi-build-and-test:
+    name: MSI Build, Inspection & Install Tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Ensure Pester 5 is installed
+        shell: pwsh
+        run: |
+          if (-not (Get-Module -ListAvailable Pester | Where-Object { $_.Version -ge [version]'5.0.0' })) {
+            Install-Module -Name Pester -MinimumVersion 5.0.0 -Force -SkipPublisherCheck -Scope CurrentUser
+          }
+
+      - name: Build fixture MSIs (1.0.0 and 1.0.1)
+        shell: pwsh
+        run: |
+          $outDir = Join-Path $env:RUNNER_TEMP "msi-out"
+          & tests/Helpers/Build-TestMsi.ps1 -Version "1.0.0" -OutDir $outDir
+          & tests/Helpers/Build-TestMsi.ps1 -Version "1.0.1" -OutDir $outDir -SingleCultureFast
+
+      - name: Run EmbedLanguageTransforms script tests with built MSI
+        shell: pwsh
+        run: |
+          Import-Module Pester -MinimumVersion 5.0.0
+          $baseMsi = Join-Path $env:RUNNER_TEMP "msi-out\groovy-1.0.0-en-US.msi"
+          $container = New-PesterContainer -Path 'tests/Scripts/EmbedLanguageTransforms.Tests.ps1' -Data @{ SampleBaseMsiPath = $baseMsi }
+          $config = New-PesterConfiguration
+          $config.Run.Container = $container
+          $config.Run.Exit = $true
+          $config.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $config
+
+      - name: Run MSI database inspection tests
+        shell: pwsh
+        run: |
+          Import-Module Pester -MinimumVersion 5.0.0
+          $msiPath = Join-Path $env:RUNNER_TEMP "msi-out\groovy-1.0.0.msi"
+          $container = New-PesterContainer -Path 'tests/Msi/MsiInspection.Tests.ps1' -Data @{
+            MsiPath         = $msiPath
+            ExpectedVersion = '1.0.0'
+          }
+          $config = New-PesterConfiguration
+          $config.Run.Container = $container
+          $config.Run.Exit = $true
+          $config.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $config
+
+      - name: Run headless MSI install, upgrade, and uninstall tests
+        shell: pwsh
+        run: |
+          Import-Module Pester -MinimumVersion 5.0.0
+          $msiV1 = Join-Path $env:RUNNER_TEMP "msi-out\groovy-1.0.0.msi"
+          $msiV2 = Join-Path $env:RUNNER_TEMP "msi-out\groovy-1.0.1.msi"
+          $logDir = Join-Path $env:RUNNER_TEMP "msi-logs"
+          $container = New-PesterContainer -Path 'tests/Msi/MsiInstall.Tests.ps1' -Data @{
+            MsiPath        = $msiV1
+            UpgradeMsiPath = $msiV2
+            Version        = '1.0.0'
+            UpgradeVersion = '1.0.1'
+            LogDir         = $logDir
+          }
+          $config = New-PesterConfiguration
+          $config.Run.Container = $container
+          $config.Run.Exit = $true
+          $config.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $config
+
+      - name: Upload MSI logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: msi-install-logs
+          path: ${{ runner.temp }}/msi-logs
+          if-no-files-found: ignore

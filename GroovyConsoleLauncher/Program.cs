@@ -10,8 +10,8 @@ namespace GroovyConsoleLauncher
     {
         private const uint MbOk = 0x00000000;
         private const uint MbIconError = 0x00000010;
-        private const int MaxCapturedChars = 8192;
-        private const int QuickExitThresholdMs = 10000;
+        internal const int MaxCapturedChars = 8192;
+        internal const int QuickExitThresholdMs = 10000;
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern int MessageBox(IntPtr hWnd, string text, string caption, uint type);
@@ -19,10 +19,15 @@ namespace GroovyConsoleLauncher
         [STAThread]
         private static int Main(string[] args)
         {
-            string batchPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "bin", "groovyConsole.bat");
+            return Run(AppDomain.CurrentDomain.BaseDirectory, args, ShowError);
+        }
+
+        internal static int Run(string baseDirectory, string[] args, Action<string> showError)
+        {
+            string batchPath = Path.Combine(baseDirectory, "bin", "groovyConsole.bat");
             if (!File.Exists(batchPath))
             {
-                ShowError("Could not find Groovy Console launcher script:\n" + batchPath);
+                showError("Could not find Groovy Console launcher script:\n" + batchPath);
                 return 1;
             }
 
@@ -60,30 +65,36 @@ namespace GroovyConsoleLauncher
                     stopwatch.Stop();
 
                     string captured = GetCapturedText(output, outputLock);
-                    bool quickStartupError = process.ExitCode == 0
-                        && stopwatch.ElapsedMilliseconds < QuickExitThresholdMs
-                        && captured.IndexOf("ERROR:", StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool quickStartupError = IsQuickStartupError(process.ExitCode, stopwatch.ElapsedMilliseconds, captured);
 
                     if (process.ExitCode != 0 || quickStartupError)
                     {
                         string message = string.IsNullOrEmpty(captured)
                             ? "Groovy Console failed to start (exit code " + process.ExitCode + ")."
                             : captured;
-                        ShowError(message);
+                        showError(message);
                         return process.ExitCode != 0 ? process.ExitCode : 1;
                     }
                 }
             }
             catch (Exception ex)
             {
-                ShowError("Failed to launch Groovy Console:\n" + ex.Message);
+                showError("Failed to launch Groovy Console:\n" + ex.Message);
                 return 1;
             }
 
             return 0;
         }
 
-        private static void AppendLine(StringBuilder buffer, object syncRoot, string line)
+        internal static bool IsQuickStartupError(int exitCode, long elapsedMilliseconds, string captured)
+        {
+            return exitCode == 0
+                && elapsedMilliseconds < QuickExitThresholdMs
+                && captured != null
+                && captured.IndexOf("ERROR:", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        internal static void AppendLine(StringBuilder buffer, object syncRoot, string line)
         {
             if (line == null)
             {
@@ -107,7 +118,7 @@ namespace GroovyConsoleLauncher
             }
         }
 
-        private static string GetCapturedText(StringBuilder buffer, object syncRoot)
+        internal static string GetCapturedText(StringBuilder buffer, object syncRoot)
         {
             lock (syncRoot)
             {
@@ -120,7 +131,7 @@ namespace GroovyConsoleLauncher
             MessageBox(IntPtr.Zero, message, "Groovy Console", MbOk | MbIconError);
         }
 
-        private static string BuildCommandLine(string batchPath, string[] args)
+        internal static string BuildCommandLine(string batchPath, string[] args)
         {
             var sb = new StringBuilder();
             sb.Append('"').Append(batchPath).Append('"');
@@ -133,7 +144,7 @@ namespace GroovyConsoleLauncher
             return sb.ToString();
         }
 
-        private static string QuoteArgument(string arg)
+        internal static string QuoteArgument(string arg)
         {
             if (string.IsNullOrEmpty(arg))
             {
