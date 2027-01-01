@@ -1,5 +1,6 @@
 ﻿<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="Groovy" Language="1033" Version="$(var.groovyVersion)" Manufacturer="The Groovy Team" UpgradeCode="786bfbd0-0462-4aad-b54e-70f1f3f58a9a" InstallerVersion="200"><MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+  <Package Name="Groovy" Language="!(loc.Language)" Version="$(var.groovyVersion)" Manufacturer="The Groovy Team" UpgradeCode="786bfbd0-0462-4aad-b54e-70f1f3f58a9a" ProductCode="$(var.productCode)" InstallerVersion="200">
+    <MajorUpgrade DowngradeErrorMessage="!(loc.DowngradeErrorMessage)" />
     <MediaTemplate EmbedCab="yes" />
 
     <Icon Id="GroovyIcon" SourceFile="groovy.ico" />
@@ -15,7 +16,7 @@
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder">
       <Directory Id="ApplicationProgramsFolder" Name="Groovy">
-        <Directory Id="DocumentationProgramsFolder" Name="Documentation" />
+        <Directory Id="DocumentationProgramsFolder" Name="!(loc.DocumentationFolderName)" />
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="DesktopFolder" />

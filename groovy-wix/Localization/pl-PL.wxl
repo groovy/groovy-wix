@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="pl-PL" Codepage="1250" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="Language" Value="1045" />
+  <String Id="DowngradeErrorMessage" Value="Nowsza wersja programu [ProductName] jest już zainstalowana." />
+  <String Id="DocumentationFolderName" Value="Dokumentacja" />
+
+  <String Id="FeatureGroovyBinariesTitle" Value="Pliki binarne Groovy" />
+  <String Id="FeatureGroovyBinariesDescription" Value="Pliki binarne Groovy" />
+  <String Id="FeatureGroovyEnvVarsTitle" Value="Ustaw GROOVY_HOME i dodaj do PATH" />
+  <String Id="FeatureGroovyEnvVarsDescription" Value="Ustaw GROOVY_HOME i dodaj do PATH" />
+  <String Id="FeatureGroovyBinariesShortcutsTitle" Value="Skróty plików binarnych Groovy" />
+  <String Id="FeatureGroovyBinariesShortcutsDescription" Value="Skróty plików binarnych Groovy" />
+  <String Id="FeatureGroovyBinariesStartMenuShortcutsTitle" Value="Skróty w menu Start" />
+  <String Id="FeatureGroovyBinariesStartMenuShortcutsDescription" Value="Skróty plików binarnych Groovy w menu Start" />
+  <String Id="FeatureGroovyBinariesDesktopShortcutsTitle" Value="Skróty na pulpicie" />
+  <String Id="FeatureGroovyBinariesDesktopShortcutsDescription" Value="Skróty plików binarnych Groovy na pulpicie" />
+
+  <String Id="ShortcutGroovyConsoleName" Value="Konsola Groovy" />
+  <String Id="ShortcutGroovyConsoleDescription" Value="Konsola Groovy" />
+  <String Id="ShortcutGroovyShellName" Value="Powłoka Groovy" />
+  <String Id="ShortcutGroovyShellDescription" Value="Powłoka Groovy" />
+
+  <String Id="FeatureGroovyDocsTitle" Value="Dokumentacja Groovy" />
+  <String Id="FeatureGroovyDocsDescription" Value="Dokumentacja Groovy" />
+  <String Id="FeatureGroovyDocsShortcutsTitle" Value="Skróty dokumentacji Groovy" />
+  <String Id="FeatureGroovyDocsShortcutsDescription" Value="Skróty dokumentacji Groovy" />
+
+  <String Id="ShortcutGroovyAPIName" Value="API Groovy" />
+  <String Id="ShortcutGroovyAPIDescription" Value="API Groovy" />
+  <String Id="ShortcutGroovyDocumentationName" Value="Dokumentacja Groovy" />
+  <String Id="ShortcutGroovyDocumentationDescription" Value="Dokumentacja Groovy" />
+  <String Id="ShortcutGroovyGAPIName" Value="GroovyDocs Groovy" />
+  <String Id="ShortcutGroovyGAPIDescription" Value="GroovyDocs Groovy" />
+  <String Id="ShortcutGroovyJDKName" Value="API JDK Groovy" />
+  <String Id="ShortcutGroovyJDKDescription" Value="API JDK Groovy" />
+</WixLocalization>

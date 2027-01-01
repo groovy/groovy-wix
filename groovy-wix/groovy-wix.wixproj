@@ -4,26 +4,28 @@
   </PropertyGroup>
   <PropertyGroup>
     <OutputName>groovy-x.y.z</OutputName>
+    <Cultures>en-US;de-DE;es-ES;fr-FR;pt-BR;it-IT;pl-PL;ru-RU;zh-CN;ja-JP;ko-KR</Cultures>
+    <BuildProductCode Condition="'$(BuildProductCode)' == ''">$([System.Guid]::NewGuid().ToString('B').ToUpperInvariant())</BuildProductCode>
     <WixVariables>
     </WixVariables>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x86'">
-    <DefineConstants>$(DefineConstants);groovyVersion=x.y.z;binariesSourceFolder=$(SolutionDir)apache-groovy-binary;docsSourceFolder=$(SolutionDir)apache-groovy-docs</DefineConstants>
+    <DefineConstants>$(DefineConstants);groovyVersion=x.y.z;productCode=$(BuildProductCode);binariesSourceFolder=$(SolutionDir)apache-groovy-binary;docsSourceFolder=$(SolutionDir)apache-groovy-docs</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <DefineConstants>$(DefineConstants);groovyVersion=x.y.z;binariesSourceFolder=$(SolutionDir)apache-groovy-binary;docsSourceFolder=$(SolutionDir)apache-groovy-docs</DefineConstants>
+    <DefineConstants>$(DefineConstants);groovyVersion=x.y.z;productCode=$(BuildProductCode);binariesSourceFolder=$(SolutionDir)apache-groovy-binary;docsSourceFolder=$(SolutionDir)apache-groovy-docs</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
-    <DefineConstants>$(DefineConstants);groovyVersion=x.y.z;binariesSourceFolder=$(SolutionDir)apache-groovy-binary;docsSourceFolder=$(SolutionDir)apache-groovy-docs</DefineConstants>
+    <DefineConstants>$(DefineConstants);groovyVersion=x.y.z;productCode=$(BuildProductCode);binariesSourceFolder=$(SolutionDir)apache-groovy-binary;docsSourceFolder=$(SolutionDir)apache-groovy-docs</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x86'">
-    <DefineConstants>$(DefineConstants);groovyVersion=x.y.z;binariesSourceFolder=$(SolutionDir)apache-groovy-binary;docsSourceFolder=$(SolutionDir)apache-groovy-docs</DefineConstants>
+    <DefineConstants>$(DefineConstants);groovyVersion=x.y.z;productCode=$(BuildProductCode);binariesSourceFolder=$(SolutionDir)apache-groovy-binary;docsSourceFolder=$(SolutionDir)apache-groovy-docs</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <DefineConstants>$(DefineConstants);groovyVersion=x.y.z;binariesSourceFolder=$(SolutionDir)apache-groovy-binary;docsSourceFolder=$(SolutionDir)apache-groovy-docs</DefineConstants>
+    <DefineConstants>$(DefineConstants);groovyVersion=x.y.z;productCode=$(BuildProductCode);binariesSourceFolder=$(SolutionDir)apache-groovy-binary;docsSourceFolder=$(SolutionDir)apache-groovy-docs</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
-    <DefineConstants>$(DefineConstants);groovyVersion=x.y.z;binariesSourceFolder=$(SolutionDir)apache-groovy-binary;docsSourceFolder=$(SolutionDir)apache-groovy-docs</DefineConstants>
+    <DefineConstants>$(DefineConstants);groovyVersion=x.y.z;productCode=$(BuildProductCode);binariesSourceFolder=$(SolutionDir)apache-groovy-binary;docsSourceFolder=$(SolutionDir)apache-groovy-docs</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="GroovyBinaries.wxs" />
@@ -74,5 +76,15 @@ if (File.Exists(FilePath))
   </UsingTask>
   <Target Name="PatchStartGroovyBat" BeforeTargets="BeforeBuild">
     <PatchStartGroovyBat FilePath="$(MSBuildProjectDirectory)\..\apache-groovy-binary\bin\startGroovy.bat" />
+  </Target>
+  <Target Name="EmbedLanguageTransforms" AfterTargets="Build">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\EmbedLanguageTransforms.ps1&quot; -OutputDir &quot;$(OutputPath.TrimEnd('\'))&quot; -MsiName &quot;$(OutputName).msi&quot; -Cultures &quot;$(Cultures)&quot;" />
+  </Target>
+  <Target Name="CleanMultiLanguageMsi" AfterTargets="Clean">
+    <ItemGroup>
+      <_CultureDir Include="$(Cultures)" />
+    </ItemGroup>
+    <Delete Files="$(OutputPath)$(OutputName).msi" />
+    <RemoveDir Directories="@(_CultureDir->'$(OutputPath)%(Identity)')" />
   </Target>
 </Project>
